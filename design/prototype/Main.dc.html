@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meal Planner prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input::placeholder{color:var(--secondary);opacity:1}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);color:var(--label);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display',Inter,system-ui,sans-serif;font-size:17px;line-height:22px;letter-spacing:-0.01em;{{ themeStyle }}">
+
+<main style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding-top:12px">
+
+<sc-if value="{{ isLibrary }}" hint-placeholder-val="{{ true }}">
+<section>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;padding:8px 16px 0">
+<h1 style="margin:0;font-size:34px;line-height:41px;font-weight:700;letter-spacing:-0.02em">Recipes</h1>
+<div style="display:flex;gap:4px">
+<button aria-label="Switch light and dark appearance" onClick="{{ toggleDark }}" style="width:44px;height:44px;border:0;border-radius:22px;background:var(--fill);color:var(--accent);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></button>
+<button aria-label="Add a recipe" onClick="{{ openImport }}" style="width:44px;height:44px;border:0;border-radius:22px;background:var(--accent);color:var(--on);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+
+<sc-if value="{{ picking }}" hint-placeholder-val="{{ false }}">
+<div style="margin:10px 16px 0;padding:8px 8px 8px 14px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:8px">
+<span style="font-size:15px;line-height:20px;font-weight:600">{{ pickLabel }}</span>
+<button onClick="{{ cancelPick }}" style="height:44px;padding:0 10px;border:0;background:transparent;color:var(--accent);font-size:17px">Cancel</button>
+</div>
+</sc-if>
+
+<label style="margin:10px 16px 0;display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:10px;background:var(--fill);color:var(--secondary)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+<input type="search" value="{{ query }}" onChange="{{ onQuery }}" placeholder="Search recipes" aria-label="Search recipes" style="flex:1;min-width:0;border:0;background:transparent;font:inherit;color:var(--label)"/>
+</label>
+
+<div style="display:flex;gap:2px;padding:4px 12px 0;overflow-x:auto;scrollbar-width:none">
+<sc-for list="{{ cooks }}" as="c" hint-placeholder-count="5">
+<button aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="flex:none;height:44px;padding:0 4px;border:0;background:transparent"><span style="display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;font-size:15px;font-weight:600;background:{{ c.bg }};color:{{ c.fg }}"><sc-if value="{{ c.hasMark }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="flex:none"><rect x="1" y="1" width="14" height="14" rx="3" fill="none" stroke="{{ c.mkColor }}" stroke-width="1.6"/><path d="{{ c.mkShape }}" fill="{{ c.mkColor }}"/></svg></sc-if><span>{{ c.name }}</span></span></button>
+</sc-for>
+</div>
+
+<div style="margin:4px 16px 0;border-radius:12px;background:var(--card);overflow:hidden">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+<button onClick="{{ r.open }}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:8px 12px;border:0;border-top:{{ r.sep }};background:transparent;text-align:left">
+<span style="flex:none;width:52px;height:52px;border-radius:10px;background:var(--fill);color:var(--accent);display:flex;align-items:center;justify-content:center">
+<sc-if value="{{ r.isWeb }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></sc-if>
+<sc-if value="{{ r.isVideo }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg></sc-if>
+<sc-if value="{{ r.isShot }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg></sc-if>
+</span>
+<span style="flex:1;min-width:0">
+<span style="display:flex;align-items:center;gap:6px;font-weight:600"><svg width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="{{ r.mkLabel }}" style="flex:none"><rect x="1" y="1" width="14" height="14" rx="3" fill="none" stroke="{{ r.mkColor }}" stroke-width="1.5"/><path d="{{ r.mkShape }}" fill="{{ r.mkColor }}"/></svg><span>{{ r.title }}</span></span>
+<span style="display:block;font-size:15px;line-height:20px;color:var(--secondary)">{{ r.meta }}</span>
+</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+</button>
+</sc-for>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+<p style="margin:0;padding:20px 16px;text-align:center;color:var(--secondary)">No recipes match.</p>
+</sc-if>
+</div>
+<p style="margin:12px 16px 24px;text-align:center;font-size:13px;line-height:18px;color:var(--secondary)">{{ countLabel }}</p>
+</section>
+</sc-if>
+
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+<section style="padding-bottom:24px">
+<div style="padding:0 8px">
+<button onClick="{{ goBack }}" style="height:44px;display:flex;align-items:center;gap:4px;padding:0 8px;border:0;background:transparent;color:var(--accent);font-size:17px"><svg width="14" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg><span>{{ backLabel }}</span></button>
+</div>
+<h1 style="margin:4px 16px 0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.02em">{{ d.title }}</h1>
+<p style="margin:6px 16px 0;display:flex;align-items:center;gap:6px;font-size:15px;line-height:20px;color:var(--secondary)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex:none"><rect x="1" y="1" width="14" height="14" rx="3" fill="none" stroke="{{ d.mkColor }}" stroke-width="1.5"/><path d="{{ d.mkShape }}" fill="{{ d.mkColor }}"/></svg><span>{{ d.metaLine }}</span></p>
+<div style="padding:16px 16px 0">
+<button onClick="{{ openAdd }}" style="width:100%;height:50px;border:0;border-radius:14px;background:var(--accent);color:var(--on);font-size:17px;font-weight:600">Add to plan</button>
+</div>
+<div style="margin:12px 16px 0;padding:4px 8px 4px 16px;min-height:52px;border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:space-between">
+<span>Servings</span>
+<div style="display:flex;align-items:center;gap:4px">
+<button aria-label="Fewer servings" onClick="{{ fewer }}" style="width:44px;height:44px;border:0;border-radius:22px;background:var(--fill);color:var(--accent);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<span aria-live="polite" style="min-width:32px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums">{{ d.servings }}</span>
+<button aria-label="More servings" onClick="{{ more }}" style="width:44px;height:44px;border:0;border-radius:22px;background:var(--fill);color:var(--accent);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+</div>
+<h2 style="margin:20px 32px 6px;font-size:13px;line-height:18px;font-weight:400;letter-spacing:0.02em;text-transform:uppercase;color:var(--secondary)">Ingredients</h2>
+<div style="margin:0 16px;border-radius:12px;background:var(--card);overflow:hidden">
+<sc-for list="{{ d.ingredients }}" as="i" hint-placeholder-count="6">
+<div style="display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:{{ i.sep }}"><span style="flex:none;width:76px;font-weight:600;font-variant-numeric:tabular-nums">{{ i.qty }}</span><span style="flex:1;min-width:0">{{ i.name }}</span><sc-if value="{{ i.flag }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="{{ i.mkLabel }}" style="flex:none"><rect x="1" y="1" width="14" height="14" rx="3" fill="none" stroke="{{ i.mkColor }}" stroke-width="1.5"/><path d="{{ i.mkShape }}" fill="{{ i.mkColor }}"/></svg></sc-if></div>
+</sc-for>
+</div>
+<h2 style="margin:20px 32px 6px;font-size:13px;line-height:18px;font-weight:400;letter-spacing:0.02em;text-transform:uppercase;color:var(--secondary)">Method</h2>
+<div style="margin:0 16px;border-radius:12px;background:var(--card);overflow:hidden">
+<sc-for list="{{ d.steps }}" as="st" hint-placeholder-count="4">
+<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-top:{{ st.sep }}"><span style="flex:none;width:28px;height:28px;border-radius:14px;background:var(--fill);color:var(--accent);font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center">{{ st.n }}</span><span>{{ st.text }}</span></div>
+</sc-for>
+</div>
+<p style="margin:12px 32px 0;font-size:13px;line-height:18px;color:var(--secondary)">{{ d.source }}</p>
+</section>
+</sc-if>
+
+<sc-if value="{{ isPlan }}" hint-placeholder-val="{{ false }}">
+<section style="padding-bottom:24px">
+<div style="padding:8px 16px 0">
+<h1 style="margin:0;font-size:34px;line-height:41px;font-weight:700;letter-spacing:-0.02em">Plan</h1>
+<p style="margin:2px 0 0;font-size:15px;line-height:20px;color:var(--secondary)">December 13 to 19</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:12px 8px 0">
+<sc-for list="{{ days }}" as="dy" hint-placeholder-count="7">
+<button aria-label="{{ dy.aria }}" aria-pressed="{{ dy.on }}" onClick="{{ dy.pickDay }}" style="height:72px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:4px 0">
+<span style="font-size:12px;line-height:16px;font-weight:600;color:var(--secondary)">{{ dy.letter }}</span>
+<span style="width:38px;height:38px;border-radius:19px;background:{{ dy.bg }};color:{{ dy.fg }};font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums">{{ dy.num }}</span>
+<span style="width:5px;height:5px;border-radius:3px;background:{{ dy.dotBg }}"></span>
+</button>
+</sc-for>
+</div>
+<h2 style="margin:12px 16px 10px;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01em">{{ dayTitle }}</h2>
+<sc-for list="{{ slots }}" as="sl" hint-placeholder-count="3">
+<div style="margin:0 16px 12px;border-radius:12px;background:var(--card);padding:10px 16px 4px">
+<h3 style="margin:0;font-size:13px;line-height:18px;font-weight:400;letter-spacing:0.02em;text-transform:uppercase;color:var(--secondary)">{{ sl.name }}</h3>
+<sc-if value="{{ sl.filled }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<button onClick="{{ sl.open }}" style="flex:1;min-width:0;min-height:56px;padding:6px 0;border:0;background:transparent;text-align:left"><span style="display:flex;align-items:center;gap:6px;font-weight:600"><svg width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="{{ sl.mkLabel }}" style="flex:none"><rect x="1" y="1" width="14" height="14" rx="3" fill="none" stroke="{{ sl.mkColor }}" stroke-width="1.5"/><path d="{{ sl.mkShape }}" fill="{{ sl.mkColor }}"/></svg><span>{{ sl.title }}</span></span><span style="display:block;font-size:15px;line-height:20px;color:var(--secondary)">{{ sl.meta }}</span></button>
+<button aria-label="{{ sl.removeLabel }}" onClick="{{ sl.remove }}" style="flex:none;height:44px;padding:0 4px;border:0;background:transparent;color:var(--accent);font-size:15px">Remove</button>
+</div>
+</sc-if>
+<sc-if value="{{ sl.empty }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ sl.add }}" style="width:100%;height:52px;padding:0;border:0;background:transparent;color:var(--accent);display:flex;align-items:center;gap:8px;text-align:left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>{{ sl.addLabel }}</span></button>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{ isGrocery }}" hint-placeholder-val="{{ false }}">
+<section style="padding-bottom:24px">
+<div style="padding:8px 16px 0">
+<h1 style="margin:0;font-size:34px;line-height:41px;font-weight:700;letter-spacing:-0.02em">Grocery</h1>
+<p style="margin:2px 0 0;font-size:15px;line-height:20px;color:var(--secondary)">{{ gSummary }}</p>
+</div>
+<div style="margin:12px 16px 0;height:4px;border-radius:2px;background:var(--fill);overflow:hidden"><div style="height:4px;background:var(--accent);width:{{ pct }}%"></div></div>
+<sc-if value="{{ noGrocery }}" hint-placeholder-val="{{ false }}">
+<p style="margin:32px 32px 0;text-align:center;color:var(--secondary)">Plan a few meals and the list builds itself.</p>
+</sc-if>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<h2 style="margin:20px 32px 6px;font-size:13px;line-height:18px;font-weight:400;letter-spacing:0.02em;text-transform:uppercase;color:var(--secondary)">{{ g.aisle }}</h2>
+<div style="margin:0 16px;border-radius:12px;background:var(--card);overflow:hidden">
+<sc-for list="{{ g.rows }}" as="gr" hint-placeholder-count="3">
+<button aria-label="{{ gr.aria }}" aria-pressed="{{ gr.done }}" onClick="{{ gr.toggle }}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 16px;border:0;border-top:{{ gr.sep }};background:transparent;text-align:left">
+<span style="flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:13px;border:2px solid {{ gr.boxBorder }};background:{{ gr.boxBg }};color:var(--on);display:flex;align-items:center;justify-content:center">
+<sc-if value="{{ gr.done }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></sc-if>
+</span>
+<span style="flex:1;min-width:0">
+<span style="display:block;font-weight:600;color:{{ gr.textColor }};text-decoration:{{ gr.deco }}">{{ gr.label }}</span>
+<span style="display:block;font-size:13px;line-height:18px;color:var(--secondary)">{{ gr.sub }}</span>
+</span>
+<sc-if value="{{ gr.split }}" hint-placeholder-val="{{ false }}"><span style="flex:none;padding:3px 8px;border-radius:8px;background:var(--fill);color:var(--label);font-size:12px;line-height:16px;font-weight:600">Units differ</span></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+</main>
+
+<nav aria-label="Main" style="flex:none;height:83px;box-sizing:border-box;padding:6px 8px 26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bar);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--sep)">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+<button onClick="{{ t.go }}" aria-current="{{ t.current }}" style="border:0;background:transparent;color:{{ t.color }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+<sc-if value="{{ t.isLib }}" hint-placeholder-val="{{ true }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6zM12 6v13"/></svg></sc-if>
+<sc-if value="{{ t.isPlan }}" hint-placeholder-val="{{ false }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></sc-if>
+<sc-if value="{{ t.isGro }}" hint-placeholder-val="{{ false }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6l1.2 1.2L7.5 5M4 12l1.2 1.2L7.5 11M4 18l1.2 1.2L7.5 17"/></svg></sc-if>
+<span style="font-size:11px;line-height:13px;font-weight:600">{{ t.label }}</span>
+</button>
+</sc-for>
+</nav>
+
+<sc-if value="{{ hasSheet }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;background:rgba(0,0,0,0.42);animation:fade .2s ease">
+<button aria-label="Close" onClick="{{ closeSheet }}" style="flex:1;min-height:80px;border:0;background:transparent"></button>
+<div role="dialog" aria-modal="true" aria-label="{{ sheetTitle }}" style="flex:none;max-height:86%;overflow-y:auto;box-sizing:border-box;padding:8px 16px 32px;border-radius:20px 20px 0 0;background:var(--sheet);animation:up .28s cubic-bezier(.2,.8,.2,1)">
+<div style="width:36px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 8px"></div>
+
+<sc-if value="{{ sheetAdd }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display:flex;align-items:center;justify-content:space-between">
+<h2 style="margin:0;font-size:20px;line-height:25px;font-weight:600">Add to plan</h2>
+<button onClick="{{ closeSheet }}" style="height:44px;padding:0 4px;border:0;background:transparent;color:var(--accent);font-size:17px">Cancel</button>
+</div>
+<p style="margin:0 0 12px;font-size:15px;line-height:20px;color:var(--secondary)">{{ d.title }}</p>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
+<sc-for list="{{ addDays }}" as="a" hint-placeholder-count="7">
+<button aria-label="{{ a.aria }}" aria-pressed="{{ a.on }}" onClick="{{ a.pick }}" style="height:60px;border:0;border-radius:12px;background:{{ a.bg }};color:{{ a.fg }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><span style="font-size:12px;line-height:14px;font-weight:600">{{ a.letter }}</span><span style="font-size:17px;line-height:22px;font-weight:600">{{ a.num }}</span></button>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;padding:2px;border-radius:10px;background:var(--fill)">
+<sc-for list="{{ addSlots }}" as="sg" hint-placeholder-count="3">
+<button aria-pressed="{{ sg.on }}" onClick="{{ sg.pick }}" style="height:44px;border:0;border-radius:8px;background:{{ sg.bg }};box-shadow:{{ sg.shadow }};font-size:15px;font-weight:600">{{ sg.name }}</button>
+</sc-for>
+</div>
+<button onClick="{{ confirmAdd }}" style="width:100%;height:50px;margin-top:16px;border:0;border-radius:14px;background:var(--accent);color:var(--on);font-size:17px;font-weight:600">Add</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ sheetImport1 }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display:flex;align-items:center;justify-content:space-between">
+<h2 style="margin:0;font-size:20px;line-height:25px;font-weight:600">New recipe</h2>
+<button onClick="{{ closeSheet }}" style="height:44px;padding:0 4px;border:0;background:transparent;color:var(--accent);font-size:17px">Cancel</button>
+</div>
+<p style="margin:0 0 12px;font-size:15px;line-height:20px;color:var(--secondary)">Paste a link from a recipe site, YouTube or TikTok.</p>
+<label style="display:flex;align-items:center;gap:8px;height:48px;padding:0 12px;border-radius:12px;background:var(--field);color:var(--secondary)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+<input type="url" value="{{ importUrl }}" onChange="{{ onUrl }}" aria-label="Recipe link" style="flex:1;min-width:0;border:0;background:transparent;font:inherit;color:var(--label)"/>
+</label>
+<p style="margin:8px 4px 0;font-size:13px;line-height:18px;color:var(--secondary)">Instagram blocks automated reading. For those, paste the caption or share a screenshot instead.</p>
+<button onClick="{{ startImport }}" style="width:100%;height:50px;margin-top:16px;border:0;border-radius:14px;background:var(--accent);color:var(--on);font-size:17px;font-weight:600">Import recipe</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ sheetImport2 }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display:flex;align-items:center;justify-content:space-between">
+<button onClick="{{ importBack }}" style="height:44px;display:flex;align-items:center;gap:4px;padding:0 4px;border:0;background:transparent;color:var(--accent);font-size:17px"><svg width="14" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg><span>Link</span></button>
+<span style="font-size:15px;line-height:20px;color:var(--secondary)">Review before saving</span>
+</div>
+<input type="text" value="Miso salmon rice bowls" aria-label="Recipe title" style="width:100%;box-sizing:border-box;margin:4px 0 0;padding:0;border:0;background:transparent;font:inherit;font-size:24px;line-height:30px;font-weight:700;letter-spacing:-0.02em;color:var(--label)"/>
+<p style="margin:2px 0 12px;font-size:15px;line-height:20px;color:var(--secondary)">25 min · 2 servings · Website</p>
+<button aria-label="Diet tag: {{ importMark.mkLabel }}. Tap to change." onClick="{{ cycleDiet }}" style="display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;margin:0 0 12px;padding:6px 12px;border:0;border-radius:12px;background:var(--field);text-align:left"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" style="flex:none"><rect x="1" y="1" width="14" height="14" rx="3" fill="none" stroke="{{ importMark.mkColor }}" stroke-width="1.5"/><path d="{{ importMark.mkShape }}" fill="{{ importMark.mkColor }}"/></svg><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">{{ importMark.mkLabel }}</span><span style="display:block;font-size:13px;line-height:18px;color:var(--secondary)">Suggested from the ingredients</span></span><span style="flex:none;color:var(--accent);font-size:15px">Change</span></button>
+<div style="border-radius:12px;background:var(--field);overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;padding:11px 16px"><span style="flex:none;width:76px;font-weight:600">2</span><span style="flex:1">salmon fillets</span><svg width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="{{ nonMark.mkLabel }}" style="flex:none"><rect x="1" y="1" width="14" height="14" rx="3" fill="none" stroke="{{ nonMark.mkColor }}" stroke-width="1.5"/><path d="{{ nonMark.mkShape }}" fill="{{ nonMark.mkColor }}"/></svg></div>
+<div style="display:flex;gap:12px;padding:11px 16px;border-top:1px solid var(--sep)"><span style="flex:none;width:76px;font-weight:600">2 tbsp</span><span>white miso paste</span></div>
+<div style="display:flex;gap:12px;padding:11px 16px;border-top:1px solid var(--sep)"><span style="flex:none;width:76px;font-weight:600">300 g</span><span>cooked rice</span></div>
+<div style="display:flex;gap:12px;padding:11px 16px;border-top:1px solid var(--sep)"><span style="flex:none;width:76px;font-weight:600">1</span><span>cucumber</span></div>
+<div style="display:flex;gap:12px;padding:11px 16px;border-top:1px solid var(--sep)"><span style="flex:none;width:76px;font-weight:600">1 tbsp</span><span>soy sauce</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--sep)"><span style="flex:none;width:76px;font-weight:600">?</span><span style="flex:1">sesame seeds</span><span style="flex:none;padding:3px 8px;border-radius:8px;background:var(--fill);color:var(--accent);font-size:12px;line-height:16px;font-weight:600">Check amount</span></div>
+</div>
+<p style="margin:8px 4px 0;font-size:13px;line-height:18px;color:var(--secondary)">The original page text is kept with the recipe, so you can compare any line.</p>
+<button onClick="{{ saveImport }}" style="width:100%;height:50px;margin-top:16px;border:0;border-radius:14px;background:var(--accent);color:var(--on);font-size:17px;font-weight:600">Save to Recipes</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ sheetReplace }}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display:flex;align-items:center;justify-content:space-between">
+<h2 style="margin:0;font-size:20px;line-height:25px;font-weight:600">{{ conflict.title }}</h2>
+<button onClick="{{ closeSheet }}" style="height:44px;padding:0 4px;border:0;background:transparent;color:var(--accent);font-size:17px">Cancel</button>
+</div>
+<p style="margin:0 0 12px;font-size:15px;line-height:20px;color:var(--secondary)">{{ conflict.body }}</p>
+<div style="border-radius:12px;background:var(--field);overflow:hidden">
+<div style="padding:11px 16px"><span style="display:block;font-size:13px;line-height:18px;color:var(--secondary)">Already planned</span><span style="display:block;font-weight:600">{{ conflict.existing }}</span></div>
+<sc-if value="{{ conflict.differs }}" hint-placeholder-val="{{ true }}"><div style="padding:11px 16px;border-top:1px solid var(--sep)"><span style="display:block;font-size:13px;line-height:18px;color:var(--secondary)">New</span><span style="display:block;font-weight:600">{{ conflict.incoming }}</span></div></sc-if>
+</div>
+<button onClick="{{ anotherSlot }}" style="width:100%;height:50px;margin-top:16px;border:0;border-radius:14px;background:var(--accent);color:var(--on);font-size:17px;font-weight:600">Choose another slot</button>
+<sc-if value="{{ conflict.differs }}" hint-placeholder-val="{{ true }}"><button onClick="{{ replaceConfirm }}" style="width:100%;height:50px;margin-top:8px;border:0;border-radius:14px;background:var(--field);color:var(--danger);font-size:17px;font-weight:600">Replace</button></sc-if>
+</div>
+</sc-if>
+
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"eggStyle":{"editor":"enum","default":"separate","options":["separate","non-veg"]},"accent":{"editor":"color","default":"#0060DF","options":["#0060DF","#1E7B3A","#B54A00","#7A3FC4"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = {
+    screen: 'library', tab: 'library', rid: null, servings: {}, query: '', cook: 'All', day: 1,
+    plan: { '1-Dinner': 'chicken', '2-Breakfast': 'oats', '2-Dinner': 'shrimp', '3-Dinner': 'curry' },
+    pick: null, sheet: null, addDay: 1, addSlot: 'Dinner', checked: {}, saved: false, dark: null,
+    importUrl: 'https://example.com/recipes/miso-salmon-rice-bowls', importDiet: 'non'
+  };
+
+  catalog() {
+    const g = (item, pl, qty, unit, aisle) => ({ item, pl, qty, unit, aisle });
+    return [
+      { id: 'miso', hidden: true, title: 'Miso salmon rice bowls', time: 25, servings: 2, source: 'Website', tags: ['Dinner', 'Quick'],
+        ing: [g('salmon fillet', 'salmon fillets', 2, '', 'Meat and fish'), g('white miso paste', 'white miso paste', 2, 'tbsp', 'Pantry'), g('cooked rice', 'cooked rice', 300, 'g', 'Pantry'), g('cucumber', 'cucumbers', 1, '', 'Produce'), g('soy sauce', 'soy sauce', 1, 'tbsp', 'Pantry'), g('sesame seeds', 'sesame seeds', 1, 'tsp', 'Pantry')],
+        steps: ['Whisk the miso with the soy sauce and a splash of water.', 'Brush it over the salmon and roast for 10 minutes.', 'Slice the cucumber and spoon rice into two bowls.', 'Top with salmon and sesame seeds.'] },
+      { id: 'chicken', title: 'Sheet-pan lemon chicken', time: 45, servings: 4, source: 'Website', tags: ['Dinner'],
+        ing: [g('chicken thighs', 'chicken thighs', 800, 'g', 'Meat and fish'), g('lemon', 'lemons', 2, '', 'Produce'), g('garlic clove', 'garlic cloves', 4, '', 'Produce'), g('baby potatoes', 'baby potatoes', 500, 'g', 'Produce'), g('olive oil', 'olive oil', 2, 'tbsp', 'Pantry'), g('dried oregano', 'dried oregano', 1, 'tsp', 'Pantry')],
+        steps: ['Heat the oven to 220 C and halve the potatoes.', 'Toss everything with the oil, oregano, lemon juice and crushed garlic.', 'Spread on a sheet pan, skin side up.', 'Roast for 35 minutes until the skin is crisp.'] },
+      { id: 'shrimp', title: 'Garlic butter shrimp pasta', time: 25, servings: 4, source: 'Video', tags: ['Dinner', 'Quick'],
+        ing: [g('spaghetti', 'spaghetti', 400, 'g', 'Pantry'), g('shrimp', 'shrimp', 500, 'g', 'Meat and fish'), g('butter', 'butter', 3, 'tbsp', 'Dairy and eggs'), g('garlic clove', 'garlic cloves', 4, '', 'Produce'), g('tomatoes', 'tomatoes', 200, 'g', 'Produce'), g('lemon', 'lemons', 1, '', 'Produce')],
+        steps: ['Boil the spaghetti in salted water.', 'Melt the butter, add the garlic and cook for one minute.', 'Add the shrimp and tomatoes and cook until the shrimp turn pink.', 'Toss with the pasta and finish with lemon juice.'] },
+      { id: 'curry', title: 'Chickpea coconut curry', time: 35, servings: 4, source: 'Video', tags: ['Dinner'],
+        ing: [g('chickpeas', 'chickpeas', 2, 'can', 'Pantry'), g('coconut milk', 'coconut milk', 1, 'can', 'Pantry'), g('tomatoes', 'tomatoes', 1, 'can', 'Pantry'), g('onion', 'onions', 1, '', 'Produce'), g('garlic clove', 'garlic cloves', 3, '', 'Produce'), g('curry paste', 'curry paste', 2, 'tbsp', 'Pantry'), g('spinach', 'spinach', 150, 'g', 'Produce')],
+        steps: ['Soften the onion and garlic, then fry the curry paste for a minute.', 'Add the tomatoes, coconut milk and chickpeas.', 'Simmer for 20 minutes.', 'Stir in the spinach until it wilts.'] },
+      { id: 'oats', title: 'Overnight oats', time: 5, servings: 2, source: 'Screenshot', tags: ['Breakfast', 'Quick'],
+        ing: [g('rolled oats', 'rolled oats', 100, 'g', 'Pantry'), g('yogurt', 'yogurt', 200, 'g', 'Dairy and eggs'), g('milk', 'milk', 250, 'ml', 'Dairy and eggs'), g('chia seeds', 'chia seeds', 1, 'tbsp', 'Pantry'), g('honey', 'honey', 1, 'tbsp', 'Pantry')],
+        steps: ['Stir everything together in a jar.', 'Chill overnight.', 'Loosen with a little milk before serving.'] },
+      { id: 'rice', title: 'Veggie fried rice', time: 20, servings: 4, source: 'Website', tags: ['Dinner', 'Quick'],
+        ing: [g('cooked rice', 'cooked rice', 600, 'g', 'Pantry'), g('egg', 'eggs', 3, '', 'Dairy and eggs'), g('carrot', 'carrots', 2, '', 'Produce'), g('peas', 'peas', 150, 'g', 'Produce'), g('soy sauce', 'soy sauce', 3, 'tbsp', 'Pantry'), g('garlic clove', 'garlic cloves', 2, '', 'Produce')],
+        steps: ['Scramble the eggs and set them aside.', 'Fry the carrot, peas and garlic on high heat.', 'Add the rice and soy sauce and stir until hot.', 'Fold the eggs back in.'] }
+    ];
+  }
+
+  renderVals() {
+    const s = this.state;
+    const set = (o) => this.setState(o);
+    const R = this.catalog();
+    const byId = {};
+    R.forEach((r) => { byId[r.id] = r; });
+    const dark = s.dark === null ? !!(this.props && this.props.dark) : s.dark;
+    const base = (this.props && this.props.accent) || '#0060DF';
+    const mix = (hex, a) => {
+      const n = parseInt(hex.slice(1), 16);
+      const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * a));
+      return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+    };
+    const T = dark
+      ? { bg: '#000000', card: '#1C1C1E', label: '#FFFFFF', secondary: '#A1A1A6', sep: '#38383A', fill: '#2C2C2E', field: '#2C2C2E', bar: 'rgba(22,22,24,0.88)', sheet: '#1C1C1E', accent: mix(base, 0.4), on: '#000000', seg: '#636366', danger: '#FF6961' }
+      : { bg: '#F2F2F7', card: '#FFFFFF', label: '#000000', secondary: '#636366', sep: '#D8D8DC', fill: '#E4E4E9', field: '#FFFFFF', bar: 'rgba(249,249,249,0.88)', sheet: '#F2F2F7', accent: base, on: '#FFFFFF', seg: '#FFFFFF', danger: '#C4001A' };
+    const themeStyle = Object.keys(T).map((k) => '--' + k + ':' + T[k]).join(';');
+
+    // Diet marks: shape plus color, so they read without color vision. FSSAI style: green circle, brown triangle.
+    const eggSep = ((this.props && this.props.eggStyle) || 'separate') === 'separate';
+    const NON_ITEMS = ['chicken thighs', 'shrimp', 'salmon fillet'];
+    const itemDiet = (x) => (NON_ITEMS.indexOf(x.item) >= 0 ? 'non' : (x.item === 'egg' ? (eggSep ? 'egg' : 'non') : 'veg'));
+    const rank = { veg: 0, egg: 1, non: 2 };
+    const impD = (s.importDiet === 'egg' && !eggSep) ? 'non' : s.importDiet;
+    const dietOf = (r) => (r.id === 'miso' ? impD : r.ing.reduce((m, x) => (rank[itemDiet(x)] > rank[m] ? itemDiet(x) : m), 'veg'));
+    const palette = dark ? { veg: '#4CC46A', egg: '#E5B233', non: '#E39A62' } : { veg: '#1E7B3A', egg: '#A66F00', non: '#8B4513' };
+    const shapes = { veg: 'M8 4.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2z', egg: 'M8 3.8L12.2 8L8 12.2L3.8 8Z', non: 'M8 4.2L12.2 11.6H3.8Z' };
+    const labels = { veg: 'Vegetarian', egg: 'Contains egg', non: 'Non-vegetarian' };
+    const mk = (dt) => ({ mkColor: palette[dt], mkShape: shapes[dt], mkLabel: labels[dt] });
+    const dietKey = { 'Veg': 'veg', 'Egg': 'egg', 'Non-veg': 'non' };
+    const cook = (s.cook === 'Egg' && !eggSep) ? 'All' : s.cook;
+    const importMark = mk(impD);
+    const cycleDiet = () => {
+      const order = eggSep ? ['veg', 'egg', 'non'] : ['veg', 'non'];
+      set({ importDiet: order[(order.indexOf(impD) + 1) % order.length] });
+    };
+
+    const fmt = (n) => {
+      n = Math.round(n * 4) / 4;
+      const w = Math.floor(n);
+      const fr = ({ 0: '', 0.25: '¼', 0.5: '½', 0.75: '¾' })[n - w];
+      return ((w ? String(w) : '') + fr) || '0';
+    };
+    const line = (x, q) => {
+      if (x.unit === '') return { qty: fmt(q), name: q > 1 ? x.pl : x.item };
+      if (x.unit === 'can') return { qty: fmt(q) + (q > 1 ? ' cans' : ' can'), name: x.item };
+      return { qty: fmt(q) + ' ' + x.unit, name: x.item };
+    };
+    const meta = (r, sv) => r.time + ' min · ' + (sv || r.servings) + ' servings · ' + r.source;
+    const sep = (i) => (i ? '1px solid var(--sep)' : '0');
+
+    const dows = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const letters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const slotNames = ['Breakfast', 'Lunch', 'Dinner'];
+    const hasMeals = (i) => Object.keys(s.plan).some((k) => k.indexOf(i + '-') === 0);
+    const dayAria = (i) => dows[i] + ', December ' + (13 + i) + (hasMeals(i) ? ', has meals' : '');
+
+    // Library
+    const q = s.query.trim().toLowerCase();
+    const rows = R.filter((r) => !r.hidden || s.saved)
+      .filter((r) => cook === 'All' || (dietKey[cook] ? dietOf(r) === dietKey[cook] : r.tags.indexOf(cook) >= 0))
+      .filter((r) => !q || r.title.toLowerCase().indexOf(q) >= 0)
+      .map((r, i) => ({
+        title: r.title, meta: meta(r), sep: sep(i), ...mk(dietOf(r)),
+        isWeb: r.source === 'Website', isVideo: r.source === 'Video', isShot: r.source === 'Screenshot',
+        open: () => {
+          if (s.pick) {
+            set({ plan: { ...s.plan, [s.pick.day + '-' + s.pick.slot]: r.id }, day: s.pick.day, pick: null, screen: 'plan', tab: 'plan' });
+          } else {
+            set({ screen: 'detail', rid: r.id });
+          }
+        }
+      }));
+    const cookNames = ['All', 'Veg'].concat(eggSep ? ['Egg'] : [], ['Non-veg', 'Dinner', 'Quick', 'Breakfast']);
+    const cooks = cookNames.map((c) => {
+      const dt = dietKey[c];
+      const on = cook === c;
+      return {
+        name: c, on, hasMark: !!dt,
+        mkColor: dt ? (on ? T.on : palette[dt]) : '', mkShape: dt ? shapes[dt] : '',
+        bg: on ? 'var(--accent)' : 'var(--fill)',
+        fg: on ? 'var(--on)' : 'var(--label)',
+        pick: () => set({ cook: c })
+      };
+    });
+
+    // Detail
+    const dr = byId[s.rid] || byId.shrimp;
+    const sv = s.servings[dr.id] || dr.servings;
+    const f = sv / dr.servings;
+    const srcText = { Website: 'Imported from a website. The original text is kept with this recipe.', Video: 'Imported from a video. Captions are kept with this recipe.', Screenshot: 'Imported from a screenshot. The image is kept with this recipe.' }[dr.source];
+    const d = {
+      title: dr.title, meta: meta(dr, sv), servings: sv, source: srcText,
+      metaLine: labels[dietOf(dr)] + ' · ' + meta(dr, sv), ...mk(dietOf(dr)),
+      ingredients: dr.ing.map((x, i) => ({ ...line(x, x.qty * f), sep: sep(i), flag: itemDiet(x) !== 'veg', ...mk(itemDiet(x)) })),
+      steps: dr.steps.map((t, i) => ({ n: i + 1, text: t, sep: sep(i) }))
+    };
+
+    // Plan
+    const days = dows.map((n, i) => ({
+      letter: letters[i], num: 13 + i, aria: dayAria(i), on: s.day === i,
+      bg: s.day === i ? 'var(--accent)' : 'transparent',
+      fg: s.day === i ? 'var(--on)' : 'var(--label)',
+      dotBg: hasMeals(i) ? 'var(--accent)' : 'transparent',
+      pickDay: () => set({ day: i })
+    }));
+    const slots = slotNames.map((name) => {
+      const k = s.day + '-' + name;
+      const id = s.plan[k];
+      const r = id ? byId[id] : null;
+      return {
+        name, filled: !!r, empty: !r, ...(r ? mk(dietOf(r)) : {}),
+        title: r ? r.title : '', meta: r ? r.time + ' min · ' + r.servings + ' servings' : '',
+        removeLabel: 'Remove ' + (r ? r.title : ''), addLabel: 'Add ' + name.toLowerCase(),
+        open: () => set({ screen: 'detail', rid: id }),
+        remove: () => { const p = { ...s.plan }; delete p[k]; set({ plan: p }); },
+        add: () => set({ pick: { day: s.day, slot: name }, screen: 'library', tab: 'library' })
+      };
+    });
+
+    // Grocery
+    const merged = {};
+    let meals = 0;
+    Object.keys(s.plan).forEach((k) => {
+      const r = byId[s.plan[k]];
+      if (!r) return;
+      meals += 1;
+      r.ing.forEach((x) => {
+        const key = x.item + '|' + x.unit;
+        if (!merged[key]) merged[key] = { key, x, qty: 0, from: [] };
+        merged[key].qty += x.qty;
+        if (merged[key].from.indexOf(r.title) < 0) merged[key].from.push(r.title);
+      });
+    });
+    const unitsPerItem = {};
+    Object.keys(merged).forEach((k) => { const it = merged[k].x.item; unitsPerItem[it] = (unitsPerItem[it] || 0) + 1; });
+    const aisleOrder = ['Produce', 'Meat and fish', 'Dairy and eggs', 'Pantry'];
+    let total = 0, done = 0;
+    const groups = aisleOrder.map((aisle) => {
+      const items = Object.keys(merged).map((k) => merged[k]).filter((m) => m.x.aisle === aisle)
+        .sort((a, b) => a.x.item.localeCompare(b.x.item));
+      const grows = items.map((m, i) => {
+        const ln = line(m.x, m.qty);
+        const isDone = !!s.checked[m.key];
+        total += 1; if (isDone) done += 1;
+        const label = ln.qty + ' ' + ln.name;
+        return {
+          label, sub: m.from.join(', '), sep: sep(i), done: isDone, split: unitsPerItem[m.x.item] > 1,
+          aria: (isDone ? 'Uncheck ' : 'Check ') + label,
+          textColor: isDone ? 'var(--secondary)' : 'var(--label)',
+          deco: isDone ? 'line-through' : 'none',
+          boxBg: isDone ? 'var(--accent)' : 'transparent',
+          boxBorder: isDone ? 'var(--accent)' : 'var(--secondary)',
+          toggle: () => set({ checked: { ...s.checked, [m.key]: !s.checked[m.key] } })
+        };
+      });
+      return { aisle, rows: grows };
+    }).filter((g) => g.rows.length);
+
+    const tabDefs = [['library', 'Recipes'], ['plan', 'Plan'], ['grocery', 'Grocery']];
+    const tabs = tabDefs.map(([id, label]) => ({
+      label, isLib: id === 'library', isPlan: id === 'plan', isGro: id === 'grocery',
+      current: s.tab === id ? 'page' : undefined,
+      color: s.tab === id ? 'var(--accent)' : 'var(--secondary)',
+      go: () => set({ screen: id, tab: id, pick: null })
+    }));
+
+    // A slot holds one recipe, so adding onto a filled slot needs the person's permission first.
+    const ck = s.addDay + '-' + s.addSlot;
+    const exId = s.plan[ck];
+    const ex = exId ? byId[exId] : null;
+    const where = dows[s.addDay] + ' ' + s.addSlot.toLowerCase();
+    const same = !!ex && ex.id === dr.id;
+    const conflict = {
+      title: same ? 'Already planned' : 'Replace ' + s.addSlot.toLowerCase() + '?',
+      body: !ex ? '' : (same ? dr.title + ' is already on ' + where + '.' : where + ' already has ' + ex.title + '. Replace it with ' + dr.title + '?'),
+      existing: ex ? ex.title : '', incoming: dr.title, differs: !same
+    };
+    const commitAdd = () => set({ plan: { ...s.plan, [ck]: dr.id }, day: s.addDay, sheet: null, screen: 'plan', tab: 'plan' });
+
+    const titles = { add: 'Add to plan', import1: 'New recipe', import2: 'Review recipe', replace: conflict.title };
+
+    return {
+      themeStyle,
+      isLibrary: s.screen === 'library', isDetail: s.screen === 'detail', isPlan: s.screen === 'plan', isGrocery: s.screen === 'grocery',
+      toggleDark: () => set({ dark: !dark }),
+      openImport: () => set({ sheet: 'import1' }),
+      picking: !!s.pick,
+      pickLabel: s.pick ? 'Choose a recipe for ' + dows[s.pick.day] + ' ' + s.pick.slot.toLowerCase() : '',
+      cancelPick: () => set({ pick: null, screen: 'plan', tab: 'plan' }),
+      query: s.query,
+      onQuery: (e) => set({ query: e.target.value }),
+      cooks, rows, noRows: rows.length === 0,
+      countLabel: rows.length + (rows.length === 1 ? ' recipe' : ' recipes'),
+      backLabel: s.tab === 'plan' ? 'Plan' : 'Recipes',
+      goBack: () => set({ screen: s.tab }),
+      d,
+      fewer: () => set({ servings: { ...s.servings, [dr.id]: Math.max(1, sv - 1) } }),
+      more: () => set({ servings: { ...s.servings, [dr.id]: Math.min(24, sv + 1) } }),
+      openAdd: () => set({ sheet: 'add' }),
+      days, dayTitle: dows[s.day] + ', December ' + (13 + s.day), slots,
+      gSummary: meals + (meals === 1 ? ' meal' : ' meals') + ' merged · ' + done + ' of ' + total + ' checked',
+      pct: total ? Math.round((done / total) * 100) : 0,
+      noGrocery: total === 0, groups, tabs,
+      hasSheet: !!s.sheet, closeSheet: () => set({ sheet: null }),
+      sheetTitle: titles[s.sheet] || '',
+      sheetAdd: s.sheet === 'add', sheetImport1: s.sheet === 'import1', sheetImport2: s.sheet === 'import2',
+      addDays: dows.map((n, i) => ({
+        letter: letters[i], num: 13 + i, aria: n + ', December ' + (13 + i), on: s.addDay === i,
+        bg: s.addDay === i ? 'var(--accent)' : 'var(--field)',
+        fg: s.addDay === i ? 'var(--on)' : 'var(--label)',
+        pick: () => set({ addDay: i })
+      })),
+      addSlots: slotNames.map((n) => ({
+        name: n, on: s.addSlot === n,
+        bg: s.addSlot === n ? 'var(--seg)' : 'transparent',
+        shadow: s.addSlot === n ? '0 1px 3px rgba(0,0,0,0.2)' : 'none',
+        pick: () => set({ addSlot: n })
+      })),
+      confirmAdd: () => (ex ? set({ sheet: 'replace' }) : commitAdd()),
+      replaceConfirm: commitAdd,
+      anotherSlot: () => set({ sheet: 'add' }),
+      sheetReplace: s.sheet === 'replace',
+      conflict,
+      importUrl: s.importUrl,
+      onUrl: (e) => set({ importUrl: e.target.value }),
+      startImport: () => set({ sheet: 'import2' }),
+      importBack: () => set({ sheet: 'import1' }),
+      saveImport: () => set({ saved: true, sheet: null, screen: 'library', tab: 'library', cook: 'All', query: '' }),
+      importMark, cycleDiet, nonMark: mk('non')
+    };
+  }
+}
+</script>
+</body>
+</html>
